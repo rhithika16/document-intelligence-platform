@@ -16,6 +16,11 @@ frontend/.env
 backend/config/service-account.json
 
 # ==========================
+# Uploaded Documents
+# ==========================
+backend/uploads/
+
+# ==========================
 # Node
 # ==========================
 frontend/node_modules/

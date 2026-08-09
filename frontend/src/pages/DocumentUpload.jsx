@@ -1,121 +1,265 @@
+
 import { useState } from "react";
-import "../styles/upload.css";
+import UploadForm from "../components/UploadForm";
+import DocumentList from "../components/DocumentList";
 
 function DocumentUpload() {
 
-    const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  
 
-    const handleFileChange = (event) => {
-        setSelectedFile(event.target.files[0]);
-    };
+  const handleUploadSuccess = (result) => {
 
-    return (
+  const newDocument = {
+    id: result.document_id,
+    name: result.data?.original_filename || "Document",
+    documentName: result.document_name || "Document",
+    version: result.version_number,
+    groupId: result.document_group_id,
+    status: "Ready",
+    uploadedAt: new Date().toLocaleString(),
+  };
 
-        <div className="page">
+  setUploadedFiles((previous) => [
+    newDocument,
+    ...previous,
+  ]);
+};
 
-            <div className="left-panel">
+  return (
+    <div className="documents-page">
 
-                <h1>
-                    DocIntel
-                
-                </h1>
+      {/* Heading */}
+      <div className="page-heading">
 
-                <p className="subtitle">
-                    Securely upload, analyze and compare
-                    document versions using AI.
-                </p>
+        <div>
+          <h1>Documents</h1>
 
-                <div className="features">
+          <p>
+            Upload and manage your documents and versions
+          </p>
+        </div>
 
-                    <div className="feature">
-                        📄 PDF, DOCX & TXT Support
-                    </div>
+      </div>
 
-                    <div className="feature">
-                        ☁ Cloud Storage Integration
-                    </div>
+      {/* Upload */}
+      <div className="content-card">
 
-                    <div className="feature">
-                        🤖 AI Document Analysis
-                    </div>
+        <div className="card-header">
 
-                    <div className="feature">
-                        🔍 Intelligent Version Comparison
-                    </div>
+          <div>
+            <h2>Upload Documents</h2>
 
-                </div>
-
-            </div>
-
-            <div className="upload-card">
-
-                <span className="badge">
-                    DOCUMENT UPLOAD
-                </span>
-
-                <h2>Upload your document</h2>
-
-                <p className="description">
-                    Select a document to begin intelligent processing.
-                </p>
-
-                <label className="upload-box">
-
-                    <input
-                        type="file"
-                        onChange={handleFileChange}
-                    />
-
-                    <div className="upload-icon">
-                        ⬆
-                    </div>
-
-                    <h3>
-                        Drag & Drop
-                    </h3>
-
-                    <p>
-                        or click to browse files
-                    </p>
-
-                </label>
-
-                <div className="info-row">
-
-                    <span>Supported</span>
-
-                    <span>PDF • DOCX • TXT</span>
-
-                </div>
-
-                <div className="info-row">
-
-                    <span>Maximum Size</span>
-
-                    <span>30 MB</span>
-
-                </div>
-
-                <button className="upload-button">
-
-                    Upload Document
-
-                </button>
-
-                <div className="status">
-
-                    {selectedFile
-                        ? selectedFile.name
-                        : "No file selected"}
-
-                </div>
-
-            </div>
+            <p>
+              Upload a document to create a new document or add a new version.
+            </p>
+          </div>
 
         </div>
 
-    );
+        <UploadForm
+          onUploadSuccess={handleUploadSuccess}
+        />
 
+      </div>
+
+      {/* Uploaded files */}
+      <div className="content-card uploaded-card">
+
+        <div className="card-header">
+
+          <div>
+            <h2>Uploaded Files</h2>
+
+            <p>
+              Recently uploaded documents
+            </p>
+          </div>
+
+          {uploadedFiles.length > 0 && (
+            <span className="file-count">
+              {uploadedFiles.length} file
+              {uploadedFiles.length !== 1 ? "s" : ""}
+            </span>
+          )}
+
+        </div>
+
+        {uploadedFiles.length === 0 ? (
+
+  <div className="empty-state">
+
+    <div className="empty-icon">
+      ▤
+    </div>
+
+    <h3>No documents uploaded yet</h3>
+
+    <p>
+      Upload your first document using the area above.
+    </p>
+
+  </div>
+
+) : (
+
+  <div className="document-table-wrapper">
+
+    {Object.values(
+      uploadedFiles.reduce((groups, file) => {
+
+        if (!groups[file.groupId]) {
+          groups[file.groupId] = {
+            groupId: file.groupId,
+            documentName: file.documentName,
+            versions: [],
+          };
+        }
+
+        groups[file.groupId].versions.push(file);
+
+        return groups;
+
+      }, {})
+    ).map((group) => {
+
+      const sortedVersions = [...group.versions].sort(
+        (a, b) => b.version - a.version
+      );
+
+      const latestVersion = sortedVersions[0];
+
+      return (
+        <div
+          key={group.groupId}
+          className="document-group"
+        >
+
+          {/* Group Header */}
+
+          <div className="document-group-header">
+
+            <div>
+
+              <h3>
+                {group.documentName}
+              </h3>
+
+              <p>
+                Group {group.groupId} ·{" "}
+                {group.versions.length}{" "}
+                {group.versions.length === 1
+                  ? "version"
+                  : "versions"}
+              </p>
+
+            </div>
+
+            <div>
+
+              <span className="version-badge">
+                v{latestVersion.version} Latest
+              </span>
+
+            </div>
+
+          </div>
+
+
+          {/* Versions */}
+
+          <table className="document-table">
+
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Version</th>
+                <th>Upload Time</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              {sortedVersions.map((file) => (
+
+                <tr key={file.id}>
+
+                  <td>
+
+                    <div className="table-file">
+
+                      <div className="small-file-icon">
+                        ▤
+                      </div>
+
+                      <span>
+                        {file.name}
+                      </span>
+
+                    </div>
+
+                  </td>
+
+                  <td>
+
+                    <span className="version-badge">
+                      v{file.version}
+                    </span>
+
+                    {file.version === latestVersion.version && (
+                      <span
+                        className="status-badge ready"
+                        style={{ marginLeft: "8px" }}
+                      >
+                        Latest
+                      </span>
+                    )}
+
+                  </td>
+
+                  <td>
+                    {file.uploadedAt}
+                  </td>
+
+                  <td>
+
+                    <span className="status-badge ready">
+                      {file.status}
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <button className="view-button">
+                      View Details
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              ))}
+
+            </tbody>
+
+          </table>
+
+        </div>
+      );
+
+    })}
+
+  </div>
+
+)}
+
+      </div>
+
+    </div>
+  );
 }
 
 export default DocumentUpload;

@@ -1,49 +1,94 @@
+import re
+
 from modules.version.repository import (
-    get_document_group_by_name,
     create_document_group,
+    find_document_group,
     get_next_version_number,
-    mark_previous_versions_not_latest
+    mark_previous_versions_not_latest,
+    get_document_groups,
+    get_versions_by_group
 )
 
 
-def get_version_information(document_name):
+def get_logical_document_name(filename):
     """
-    Determines whether the uploaded document is a new document
-    or a new version of an existing document.
+    Converts the uploaded filename into a logical document name.
 
-    The user does not need to provide:
-    - is_new_document
-    - document_group_id
+    Examples:
+
+    Employee Policy_v1.txt
+        -> Employee Policy
+
+    Employee Policy_v2.txt
+        -> Employee Policy
+
+    Employee Policy_v3.txt
+        -> Employee Policy
+
+    Employee Policy.txt
+        -> Employee Policy
     """
 
-    existing_group = get_document_group_by_name(document_name)
+    # Remove file extension
+    document_name = re.sub(
+        r"\.[^/.]+$",
+        "",
+        filename
+    ).strip()
+
+    # Remove common version patterns
+    document_name = re.sub(
+        r"[\s_-]*(?:version|ver|v)[\s_-]*\d+$",
+        "",
+        document_name,
+        flags=re.IGNORECASE
+    ).strip()
+
+    return document_name
+
+
+def get_version_info(filename):
+
+    # Convert filename into logical document name
+    document_name = get_logical_document_name(filename)
+
+    # Check whether this document already exists
+    existing_group_id = find_document_group(document_name)
 
     # ---------------------------------
     # New document
     # ---------------------------------
-    if existing_group is None:
+    if existing_group_id is None:
 
         group_id = create_document_group(document_name)
 
         return {
             "document_group_id": group_id,
             "version_number": 1,
-            "is_new_document": True
+            "document_name": document_name
         }
 
     # ---------------------------------
-    # Existing document → new version
+    # Existing document
     # ---------------------------------
 
-    group_id = existing_group["id"]
+    version = get_next_version_number(
+        existing_group_id
+    )
 
-    next_version = get_next_version_number(group_id)
-
-    # Previous version is no longer latest
-    mark_previous_versions_not_latest(group_id)
+    mark_previous_versions_not_latest(
+        existing_group_id
+    )
 
     return {
-        "document_group_id": group_id,
-        "version_number": next_version,
-        "is_new_document": False
+        "document_group_id": existing_group_id,
+        "version_number": version,
+        "document_name": document_name
     }
+
+def list_document_groups():
+    return get_document_groups()
+
+
+def get_document_version_history(document_group_id):
+    return get_versions_by_group(document_group_id)
