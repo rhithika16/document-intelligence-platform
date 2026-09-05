@@ -1,24 +1,19 @@
 import { useRef, useState } from "react";
-import { uploadDocument } from "../services/documentService";
+import apiClient from "../services/api";
 
-function UploadForm({ onUploadSuccess }) {
-
+function UploadForm({ documentGroups = [], onUploadSuccess }) {
   const fileInputRef = useRef(null);
 
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [selectedGroupId, setSelectedGroupId] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const handleFile = (file) => {
-
+  const validateAndAddFiles = (fileList) => {
     setMessage("");
     setError("");
-
-    if (!file) {
-      return;
-    }
 
     const allowedTypes = [
       "application/pdf",
@@ -26,186 +21,240 @@ function UploadForm({ onUploadSuccess }) {
       "text/plain",
     ];
 
-    if (!allowedTypes.includes(file.type)) {
-      setError("Only PDF, DOCX and TXT files are supported.");
-      return;
+    const validFiles = [];
+    let invalidCount = 0;
+
+    Array.from(fileList).forEach((file) => {
+      const ext = file.name.split(".").pop().toLowerCase();
+      const isAllowedExt = ["pdf", "docx", "txt"].includes(ext);
+
+      if ((allowedTypes.includes(file.type) || isAllowedExt) && file.size <= 30 * 1024 * 1024) {
+        // Prevent duplicate file names in selection
+        if (!selectedFiles.some((f) => f.name === file.name)) {
+          validFiles.push(file);
+        }
+      } else {
+        invalidCount++;
+      }
+    });
+
+    if (invalidCount > 0) {
+      setError(`${invalidCount} file(s) were skipped (unsupported format or >30 MB).`);
     }
 
-    if (file.size > 30 * 1024 * 1024) {
-      setError("File size must be less than 30 MB.");
-      return;
+    if (validFiles.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...validFiles]);
     }
-
-    setSelectedFile(file);
   };
 
   const handleInputChange = (event) => {
-    const file = event.target.files[0];
-    handleFile(file);
+    if (event.target.files && event.target.files.length > 0) {
+      validateAndAddFiles(event.target.files);
+    }
   };
 
   const handleDrop = (event) => {
-
     event.preventDefault();
-
     setIsDragging(false);
-
-    const file = event.dataTransfer.files[0];
-
-    handleFile(file);
+    if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+      validateAndAddFiles(event.dataTransfer.files);
+    }
   };
 
-  const handleUpload = async () => {
+  const removeFile = (index) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
-    if (!selectedFile) {
-      setError("Please select a file first.");
+  const clearAllFiles = () => {
+    setSelectedFiles([]);
+    setMessage("");
+    setError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleBatchUpload = async () => {
+    if (selectedFiles.length === 0) {
+      setError("Please select at least one file to upload.");
       return;
     }
 
     try {
-
       setUploading(true);
       setError("");
       setMessage("");
 
-      const result = await uploadDocument(selectedFile);
+      const formData = new FormData();
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
 
-      setMessage(
-        `Version ${result.version_number} uploaded successfully.`
-      );
+      if (selectedGroupId) {
+        formData.append("group_id", selectedGroupId);
+      }
+
+      const response = await apiClient.post("/documents/upload-batch", formData);
+
+      setMessage(`Successfully uploaded and processed ${selectedFiles.length} file(s).`);
 
       if (onUploadSuccess) {
-        onUploadSuccess(result);
+        onUploadSuccess(response.data);
       }
 
-      setSelectedFile(null);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-
+      setSelectedFiles([]);
+      setSelectedGroupId("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
-
-      setError(err.message);
-
+      setError(err.response?.data?.detail || err.message || "Batch upload failed.");
     } finally {
-
       setUploading(false);
-
     }
   };
 
   return (
     <div className="upload-section">
-
-      {/* Upload area */}
+      {/* Dropzone with Multi-File support */}
       <div
-        className={`upload-dropzone ${
-          isDragging ? "dragging" : ""
-        }`}
-        onDragOver={(event) => {
-          event.preventDefault();
+        className={`upload-dropzone ${isDragging ? "dragging" : ""}`}
+        onDragOver={(e) => {
+          e.preventDefault();
           setIsDragging(true);
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
       >
-
-        <div className="upload-icon">
-          ↑
-        </div>
-
-        <h3>Drag & drop files here</h3>
-
-        <p>
-          Supports PDF, DOCX, TXT — up to 30 MB per file
-        </p>
+        <div className="upload-icon">↑</div>
+        <h3>Upload Documents (Select multiple files)</h3>
+        <p>Drag and drop multiple files here, or browse from your computer</p>
 
         <button
           type="button"
           className="browse-button"
           onClick={() => fileInputRef.current?.click()}
         >
-          Browse Files
+          Choose Files
         </button>
 
         <span className="file-types">
-          PDF · DOCX · TXT
+          Select multiple PDF, DOCX or TXT files · Max 30 MB per file
         </span>
 
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           accept=".pdf,.docx,.txt"
           onChange={handleInputChange}
           hidden
         />
-
       </div>
 
-      {/* Selected file */}
-      {selectedFile && (
-        <div className="selected-file">
-
-          <div className="file-information">
-
-            <div className="file-icon">
-              ▤
-            </div>
-
-            <div>
-              <strong>{selectedFile.name}</strong>
-
-              <span>
-                {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-              </span>
-            </div>
-
+      {/* Selected File Queue */}
+      {selectedFiles.length > 0 && (
+        <div style={{ marginTop: "16px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+            <strong style={{ fontSize: "12px", color: "#334155" }}>
+              Selected Files ({selectedFiles.length}):
+            </strong>
+            <button
+              type="button"
+              onClick={clearAllFiles}
+              style={{ background: "transparent", border: "none", color: "#ef4444", fontSize: "11px", cursor: "pointer", fontWeight: "600" }}
+            >
+              Clear All
+            </button>
           </div>
 
-          <button
-            className="remove-file"
-            onClick={() => setSelectedFile(null)}
-          >
-            ×
-          </button>
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "180px", overflowY: "auto" }}>
+            {selectedFiles.map((file, idx) => (
+              <div
+                key={idx}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: "8px 12px",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "8px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span style={{ fontSize: "13px", color: "#6366f1" }}>▤</span>
+                  <span style={{ fontSize: "12px", fontWeight: "600", color: "#1e293b" }}>
+                    {file.name}
+                  </span>
+                  <small style={{ color: "#94a3b8", fontSize: "10px" }}>
+                    ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                  </small>
+                </div>
 
+                <button
+                  type="button"
+                  onClick={() => removeFile(idx)}
+                  style={{ background: "transparent", border: "none", color: "#94a3b8", fontSize: "14px", cursor: "pointer" }}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Group assignment */}
+          {documentGroups && documentGroups.length > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
+              <label style={{ fontSize: "11px", color: "#64748b", fontWeight: "600" }}>
+                Target Group:
+              </label>
+              <select
+                value={selectedGroupId}
+                onChange={(e) => setSelectedGroupId(e.target.value)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "11px",
+                  color: "#1e293b",
+                  background: "#ffffff",
+                  flex: 1,
+                }}
+              >
+                <option value="">Auto-group by file name / Create New Group</option>
+                {documentGroups.map((g) => (
+                  <option key={g.document_group_id} value={g.document_group_id}>
+                    Add all as new versions to: {g.group_name} (Current: v{g.latest_version})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Messages */}
-      {error && (
-        <div className="upload-message error">
-          {error}
-        </div>
-      )}
+      {error && <div className="upload-message error" style={{ marginTop: "12px" }}>{error}</div>}
+      {message && <div className="upload-message success" style={{ marginTop: "12px" }}>✓ {message}</div>}
 
-      {message && (
-        <div className="upload-message success">
-          ✓ {message}
-        </div>
-      )}
-
-      {/* Upload button */}
-      <div className="upload-actions">
-
+      <div className="upload-actions" style={{ marginTop: "16px" }}>
         <button
+          type="button"
           className="secondary-button"
-          onClick={() => setSelectedFile(null)}
+          onClick={clearAllFiles}
+          disabled={selectedFiles.length === 0 || uploading}
         >
-          Cancel
+          Clear
         </button>
 
         <button
+          type="button"
           className="primary-button"
-          onClick={handleUpload}
-          disabled={!selectedFile || uploading}
+          onClick={handleBatchUpload}
+          disabled={selectedFiles.length === 0 || uploading}
         >
-          {uploading ? "Uploading..." : "Upload"}
+          {uploading
+            ? `Uploading & Processing ${selectedFiles.length} file(s)...`
+            : `Upload ${selectedFiles.length > 1 ? `${selectedFiles.length} Files` : "Document"}`}
         </button>
-
       </div>
-
     </div>
   );
 }

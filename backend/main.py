@@ -2,22 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-# Load environment variables from .env
 load_dotenv()
 
-
-# -----------------------------
-# FastAPI Application
-# -----------------------------
-
-app = FastAPI(
-    title="AI-Based Document Intelligence Platform"
-)
-
-
-# -----------------------------
-# CORS Configuration
-# -----------------------------
+app = FastAPI(title="AI-Based Document Intelligence Platform")
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,21 +17,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-# -----------------------------
-# Include Routers
-# -----------------------------
-
+from api.auth_api import router as auth_router
+from api.dashboard_api import router as dashboard_router
 from api.document_api import router as document_router
 from api.analysis_api import router as analysis_router
+from api.comparison_api import router as comparison_router
+from api.report_api import router as report_router
 
+app.include_router(auth_router)
+app.include_router(dashboard_router)
 app.include_router(document_router)
 app.include_router(analysis_router)
+app.include_router(comparison_router)
+app.include_router(report_router)
 
-
-# -----------------------------
-# Home
-# -----------------------------
 
 @app.get("/")
 def home():

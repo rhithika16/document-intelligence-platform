@@ -1,0 +1,339 @@
+/* =========================================================
+   COMPARE VERSIONS STYLES
+========================================================= */
+
+.compare-page {
+  width: 100%;
+}
+
+.compare-picker-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.compare-box {
+  background: #fbfbfe;
+  border: 1px solid #e5e6ed;
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+}
+
+.compare-box-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.compare-box-badge.v1 {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.compare-box-badge.v2 {
+  background: #f0efff;
+  color: #5547e8;
+}
+
+.compare-dropzone {
+  border: 1.5px dashed #c8c5e8;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.2s ease;
+  flex: 1;
+}
+
+.compare-dropzone:hover {
+  border-color: #5547e8;
+  background: #f7f6ff;
+}
+
+.compare-dropzone input {
+  display: none;
+}
+
+.compare-icon {
+  font-size: 20px;
+  color: #5547e8;
+  margin-bottom: 6px;
+}
+
+.compare-dropzone strong {
+  font-size: 12px;
+  color: #303244;
+}
+
+.compare-dropzone small {
+  font-size: 10px;
+  color: #9698a7;
+  margin-top: 3px;
+}
+
+.compare-selected-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border: 1px solid #e2e3eb;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.compare-vs-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #eeecff;
+  color: #5547e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+/* =========================================================
+   STATISTICS BAR
+========================================================= */
+
+.comparison-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.comp-stat-card {
+  background: #fafbff;
+  border: 1px solid #edf0f5;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+}
+
+.comp-stat-card .stat-label {
+  display: block;
+  font-size: 10.5px;
+  color: #8a96aa;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.comp-stat-card .stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: #172554;
+}
+
+.text-green { color: #16a34a !important; }
+.text-red { color: #dc2626 !important; }
+.text-amber { color: #d97706 !important; }
+
+/* =========================================================
+   TABS
+========================================================= */
+
+.comp-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1.5px solid #edf0f5;
+  margin-bottom: 16px;
+}
+
+.comp-tab-btn {
+  padding: 10px 18px;
+  border: none;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1.5px;
+  transition: 0.2s ease;
+}
+
+.comp-tab-btn:hover {
+  color: #5547e8;
+}
+
+.comp-tab-btn.active {
+  color: #5547e8;
+  border-bottom-color: #5547e8;
+}
+
+.tab-pane {
+  padding-top: 6px;
+}
+
+/* =========================================================
+   DIFF VIEWER TABLE (GitHub Style)
+========================================================= */
+
+.diff-viewer-wrapper {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.diff-header-bar {
+  display: flex;
+  justify-content: space-between;
+  background: #f8fafc;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #475569;
+}
+
+.diff-col-header strong {
+  margin-left: 6px;
+  color: #1e293b;
+}
+
+.diff-table-container {
+  overflow-x: auto;
+  max-height: 550px;
+}
+
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.diff-table th {
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.line-num-col {
+  width: 44px;
+  text-align: right !important;
+}
+
+.type-col {
+  width: 24px;
+  text-align: center !important;
+}
+
+.diff-row td {
+  padding: 3px 8px;
+  vertical-align: top;
+}
+
+.line-number {
+  color: #94a3b8;
+  user-select: none;
+  font-size: 11px;
+  text-align: right;
+}
+
+.diff-symbol {
+  font-weight: bold;
+  user-select: none;
+  text-align: center;
+}
+
+/* Row Type Highlighting */
+.diff-row.unchanged {
+  background: #ffffff;
+}
+
+.diff-row.added {
+  background: #edfdf1;
+  color: #166534;
+}
+
+.diff-row.added .diff-symbol {
+  color: #16a34a;
+}
+
+.diff-row.deleted {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.diff-row.deleted .diff-symbol {
+  color: #dc2626;
+}
+
+.diff-row.modified {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.diff-row.modified .diff-symbol {
+  color: #d97706;
+}
+
+.diff-modified-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mod-old {
+  color: #b91c1c;
+  background: #fee2e2;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.mod-new {
+  color: #15803d;
+  background: #dcfce7;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.mod-tag {
+  font-weight: 700;
+  font-size: 10px;
+  margin-right: 4px;
+}
+
+.diff-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .compare-picker-grid {
+    grid-template-columns: 1fr;
+  }
+  .compare-vs-badge {
+    margin: 0 auto;
+  }
+  .comparison-stats-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+}
