@@ -3,6 +3,8 @@ import Dashboard from "./pages/Dashboard";
 import DocumentUpload from "./pages/DocumentUpload";
 import CompareVersions from "./pages/CompareVersions";
 import Reports from "./pages/Reports";
+import AIChat from "./pages/AIChat";
+import Settings from "./pages/Settings";
 import AuthPage from "./pages/AuthPage";
 import apiClient from "./services/api";
 
@@ -66,16 +68,24 @@ function App() {
     handlePageChange("Dashboard");
   };
 
+  // Foolproof Sign Out: clears storage, removes token, and redirects to Login
   const handleSignOut = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    delete apiClient.defaults.headers.common["Authorization"];
     setCurrentUser(null);
+    setSelectedComparisonData(null);
+    setSearchQuery("");
     window.location.hash = "auth";
   };
 
   const handleNavigateToComparison = (comparisonData) => {
     setSelectedComparisonData(comparisonData);
     handlePageChange("Compare Versions");
+  };
+
+  const handleProfileUpdated = (updatedUser) => {
+    setCurrentUser(updatedUser);
   };
 
   const getInitials = (name) => {
@@ -145,15 +155,25 @@ function App() {
       );
     }
 
-    return (
-      <div className="coming-soon">
-        <div className="coming-soon-card">
-          <span>Module in Development</span>
-          <h2>{activePage}</h2>
-          <p>This module is scheduled for implementation next.</p>
-        </div>
-      </div>
-    );
+    if (activePage === "AI Chat") {
+      return (
+        <AIChat
+          currentUser={currentUser}
+        />
+      );
+    }
+
+    if (activePage === "Settings") {
+      return (
+        <Settings
+          currentUser={currentUser}
+          onProfileUpdated={handleProfileUpdated}
+          onSignOut={handleSignOut}
+        />
+      );
+    }
+
+    return null;
   };
 
   return (
@@ -218,7 +238,12 @@ function App() {
               <span className="notification-dot"></span>
             </button>
 
-            <div className="profile">
+            <div
+              className="profile"
+              onClick={() => handlePageChange("Settings")}
+              style={{ cursor: "pointer" }}
+              title="Open Settings"
+            >
               <div className="profile-avatar">{getInitials(currentUser.name)}</div>
               <div className="profile-info">
                 <span>{currentUser.name}</span>
@@ -234,5 +259,4 @@ function App() {
     </div>
   );
 }
-
 export default App;

@@ -41,7 +41,7 @@ def get_user_by_id(user_id: int):
     cursor = connection.cursor(dictionary=True)
 
     query = """
-    SELECT id, name, email, role, created_at
+    SELECT id, name, email, password_hash, role, created_at
     FROM users
     WHERE id = %s
     LIMIT 1
@@ -52,6 +52,25 @@ def get_user_by_id(user_id: int):
     cursor.close()
     connection.close()
     return user
+
+
+def update_user_profile(user_id: int, name: str, role: str) -> bool:
+    """Updates name and role for the user."""
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = """
+    UPDATE users 
+    SET name = %s, role = %s 
+    WHERE id = %s
+    """
+    cursor.execute(query, (name.strip(), role.strip(), user_id))
+    connection.commit()
+    updated = cursor.rowcount > 0
+
+    cursor.close()
+    connection.close()
+    return updated
 
 
 def update_user_password(email: str, new_password_hash: str) -> bool:
